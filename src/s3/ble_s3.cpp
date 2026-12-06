@@ -473,7 +473,10 @@ static void dial(int i) {
   c.slot = -1;
   c.st = CONNECTING;
   c.at = millis();
-  if (!c.c->connect(NimBLEAddress(peers[i].addr, peers[i].type), true, true, true)) {
+  ble_addr_t peer;  // (NimBLEAddress(uint8_t[6], type) takes it most significant byte first; ours is the other way)
+  peer.type = peers[i].type;
+  memcpy(peer.val, peers[i].addr, 6);
+  if (!c.c->connect(NimBLEAddress(peer), true, true, true)) {
     c.st = IDLE;
     c.peer = -1;
     peers[i].seenAt = 0;  // try again when it's found again

@@ -292,12 +292,9 @@ void hal::save(const char* key, const void* p, size_t n) {
 }
 
 void hal::backlight(uint8_t percent) {
-  static bool attached;
-  if (!attached) {
-    ledcAttach(TFT_BL, 5000, 8);
-    attached = true;
-  }
-  ledcWrite(TFT_BL, percent * 255 / 100);
+  // TEMP test: on/off only, no PWM
+  pinMode(TFT_BL, OUTPUT);
+  digitalWrite(TFT_BL, percent ? HIGH : LOW);
 }
 
 // --------------------------------------------------------------------------------------------- Wi-Fi ---

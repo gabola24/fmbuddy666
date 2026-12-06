@@ -19,6 +19,17 @@ static uint32_t counts[MIDI_DEVS], drops[MIDI_DEVS];
 static lv_obj_t* dropLabels[MIDI_DEVS];
 static lv_obj_t* playDot;  // flashes on each beat
 static uint32_t shownBeat, beatAt;
+static lv_obj_t* bodyObj;  // the scrolling part of the page on screen
+
+// builds the page again (something changed), at the same scroll position
+static void reload() {
+  int32_t y = bodyObj ? lv_obj_get_scroll_y(bodyObj) : 0;
+  go(midiPage);
+  if (bodyObj) {
+    lv_obj_update_layout(bodyObj);
+    lv_obj_scroll_to_y(bodyObj, y, LV_ANIM_OFF);
+  }
+}
 
 // "note C4  vel 100  ch 1   (20)": the last message, and how many it has sent
 static void lastText(const midi::Dev& v, char* s, int n) {
@@ -37,7 +48,7 @@ static bool checked(lv_event_t* e) {
 
 static void toggleRouting(lv_event_t* e) {
   midi::route(checked(e));
-  go(midiPage);
+  reload();
 }
 
 static void reloadTapped(lv_event_t*) {
@@ -46,7 +57,7 @@ static void reloadTapped(lv_event_t*) {
   char s[64];
   snprintf(s, sizeof s, "%d mapping rule%s read.", n, n == 1 ? "" : "s");
   toast(why.empty() ? s : why.c_str(), !why.empty());
-  go(midiPage);
+  reload();
 }
 
 // a row to tap for another page: a name, what's there now (cut short), and >
@@ -82,7 +93,7 @@ static lv_obj_t* switchRow(lv_obj_t* body, const char* name, bool on, lv_event_c
 
 static void wifiOffTapped(lv_event_t*) {
   hal::wifiOff();  // (Bluetooth MIDI runs again)
-  go(midiPage);
+  reload();
 }
 
 static void toggleBt(lv_event_t* e) {
@@ -92,17 +103,17 @@ static void toggleBt(lv_event_t* e) {
   }
   hal::bleOn(on);
   hal::save("bluetooth", &on, 1);  // the same after power-on
-  go(midiPage);
+  reload();
 }
 
 static void tapPeer(lv_event_t* e) {
   hal::bleToggle((int)(intptr_t)lv_event_get_user_data(e));
-  go(midiPage);
+  reload();
 }
 
 static void live() {
   if (midi::seq != shownSeq || hal::bleChanged()) {
-    go(midiPage);  // a device came or went, or said who it is
+    reload();  // a device came or went, or said who it is
     return;
   }
   const Theme& t = theme();
@@ -136,6 +147,7 @@ void ui::midiPage(lv_obj_t* page) {
   const Theme& t = theme();
   header(page, "MIDI");
   lv_obj_t* body = scroller(page);
+  bodyObj = body;
   lv_obj_set_style_pad_row(body, 4, 0);
   shownSeq = midi::seq;
 
